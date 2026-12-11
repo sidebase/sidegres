@@ -1,0 +1,13 @@
+minimumReleaseAge: 10080 # 7 days, like the root project
+trustPolicy: no-downgrade
+allowBuilds:
+  '@prisma/client': true
+  '@prisma/engines': true
+  prisma: true
+overrides:
+  # c12 pulls chokidar 4.0.3, which has no provenance while 4.0.1 has; the trust policy rejects it.
+  chokidar: 4.0.1
+  # deepmerge-ts <8 advisory (via Prisma config).
+  deepmerge-ts@<8.0.0: ^8.0.2
+  # effect <=3.22.0 advisory (via Prisma config).
+  effect@<3.22.1: ^3.22.6

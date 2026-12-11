@@ -1,0 +1,82 @@
+{
+  "name": "@sidebase/sidegres",
+  "type": "module",
+  "version": "0.1.0",
+  "packageManager": "pnpm@12.26.0",
+  "description": "Postgres wire-protocol server for PGlite, tuned for Prisma",
+  "license": "MIT",
+  "homepage": "https://github.com/sidebase/sidegres#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sidebase/sidegres.git"
+  },
+  "bugs": {
+    "url": "https://github.com/sidebase/sidegres/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": [
+    "postgres",
+    "pglite",
+    "prisma",
+    "wire-protocol",
+    "development",
+    "sidebase"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "default": "./dist/index.mjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "types": "./dist/index.d.mts",
+  "bin": {
+    "sidegres": "./dist/cli/main.mjs"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "node src/cli/main.ts",
+    "build": "tsdown",
+    "prepack": "pnpm run build",
+    "test": "SIDEGRES_TEST_REQUIRE_EXECUTED=1 vitest run",
+    "test:coverage": "SIDEGRES_TEST_REQUIRE_EXECUTED=1 vitest run --coverage",
+    "test:coverage:cli": "node scripts/cli-coverage.ts",
+    "test:network": "SIDEGRES_TEST_REQUIRE_EXECUTED=1 vitest run --project integration --tags-filter network",
+    "test:prisma": "node test/prisma/run.ts",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "bench": "node bench/hammer.ts",
+    "bench:crash": "bench/crash.sh"
+  },
+  "dependencies": {
+    "@clack/core": "1.6.0",
+    "@clack/prompts": "1.9.0",
+    "@electric-sql/pglite": "0.5.17",
+    "@electric-sql/pglite-tools": "0.4.17",
+    "citty": "^0.2.2",
+    "consola": "^3.4.2",
+    "fast-string-width": "3.0.2",
+    "pathe": "^2.0.3",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@antfu/eslint-config": "^10.0.0",
+    "@arethetypeswrong/cli": "0.18.5",
+    "@types/node": "^24.19.4",
+    "@types/pg": "^8.23.1",
+    "@vitest/coverage-v8": "5.1.2",
+    "eslint": "^10.16.0",
+    "pg": "^8.23.1",
+    "publint": "0.3.25",
+    "tsdown": "^0.23.8",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,140 @@
+name: PR CI
+
+# Lint, typecheck, test and package checks on every PR and on push to main.
+# Same shape as sidebase/streamctl. Every job stays under 15 minutes; the slow
+# release checks (network upgrades, coverage, Nuxt/Prisma in Docker) run
+# locally, see .github/CONTRIBUTING.md#release-checks.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: quality (ubuntu, node 24)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # pnpm version comes from the repo's `packageManager` pin.
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+  # The suite takes about 35 minutes on one runner: five shards keep each job under 15.
+  test:
+    name: test (ubuntu, node 24, shard ${{ matrix.shard }}/5)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # pnpm version comes from the repo's `packageManager` pin.
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Test
+        run: pnpm test --maxWorkers=3 --shard=${{ matrix.shard }}/5
+
+  # Installs the packed tarball on the lowest supported Node and runs the CLI
+  # and API from it. Smoke only, no test suite, to keep macOS cheap. Windows
+  # also checks named pipes and console Ctrl+C.
+  smoke:
+    name: packaged smoke (${{ matrix.os }}, node 24.0.0)
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Pack
+        run: |
+          mkdir -p test/.tmp/release-artifact
+          pnpm pack --out test/.tmp/release-artifact/sidegres.tgz
+          cd test/.tmp/release-artifact
+          node -e "const f=require('fs');f.writeFileSync('sidegres.tgz.sha256',require('crypto').createHash('sha256').update(f.readFileSync('sidegres.tgz')).digest('hex')+'  sidegres.tgz\n')"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.0.0
+      - run: node scripts/release-package.ts prepare test/.tmp/release-artifact/sidegres.tgz test/.tmp/release-consumer
+      - run: pnpm --dir test/.tmp/release-consumer install --ignore-scripts
+      - run: node scripts/release-package.ts smoke test/.tmp/release-consumer
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/windows-interrupt.ps1 -Consumer test/.tmp/release-consumer
+
+  # Guards the published artifact's shape on every PR. Mirrors release.yml.
+  package:
+    name: package (ubuntu, node 24)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build
+        run: pnpm build
+      - name: Lint the package (publint)
+        run: pnpm exec publint
+      - name: Check type resolution (are-the-types-wrong)
+        run: pnpm exec attw --pack . --profile esm-only
+      - name: Tarball holds only dist, LICENSE, README and package.json
+        run: |
+          pnpm pack --out "$RUNNER_TEMP/sidegres.tgz"
+          tar -tzf "$RUNNER_TEMP/sidegres.tgz" | tee "$RUNNER_TEMP/members.txt"
+          if grep -Ev '^package/(dist/|LICENSE$|README\.md$|package\.json$)' "$RUNNER_TEMP/members.txt"; then
+            echo "::error::Unexpected files in the tarball"
+            exit 1
+          fi

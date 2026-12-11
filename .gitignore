@@ -1,0 +1,9 @@
+node_modules
+dist
+.sidegres
+local.*
+test/.tmp
+*.log
+.pnpm-store
+bench/results
+coverage

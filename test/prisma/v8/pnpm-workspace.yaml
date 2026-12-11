@@ -1,0 +1,17 @@
+minimumReleaseAge: 10080 # 7 days, like the root project
+minimumReleaseAgeExcludePrune: true
+trustPolicy: no-downgrade
+shellEmulator: true
+
+# Every Prisma 8 RC depends on `@vercel/detect-agent ^1.2.3`; 1.2.7 has no provenance (trust downgrade), 1.2.3 is attested.
+overrides:
+  '@vercel/detect-agent': 1.2.3
+  # GHSA advisories in cross-spawn <7.1.1.
+  cross-spawn@<7.1.1: ^7.1.2
+  # minimatch <11.0.10 advisories.
+  minimatch@>=7.0.0 <11.0.10: ^11.0.10
+  # tar <8.0.2 advisories.
+  tar@<8.0.2: ^8.1.2
+
+allowBuilds:
+  esbuild: false

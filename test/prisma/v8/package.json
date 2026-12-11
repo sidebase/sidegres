@@ -1,0 +1,21 @@
+{
+  "name": "sidegres-fixture-prisma-v8",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "scenario": "node run.ts",
+    "typecheck": "prisma contract emit && tsc --noEmit"
+  },
+  "dependencies": {
+    "@prisma/orm-postgres": "8.0.0-rc.28",
+    "dotenv": "17.4.2",
+    "pg": "8.23.1",
+    "prisma": "8.0.0-rc.40"
+  },
+  "devDependencies": {
+    "@prisma/cli-engine": "0.10.4",
+    "@types/node": "24.19.4",
+    "typescript": "6.0.3",
+    "zod": "4.6.7"
+  }
+}

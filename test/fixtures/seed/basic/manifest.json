@@ -1,0 +1,59 @@
+{
+  "name": "acme/app-testdata",
+  "version": "v2026.01.05-test",
+  "anchorDate": "2026-01-05",
+  "assets": [
+    {
+      "name": "structure.sql",
+      "bytes": 170,
+      "sha256": "91d9a827cc8ef770195cacef3c7f3781ee7b2aef7bbaee35ee8d8c5c655660de"
+    },
+    {
+      "name": "data.sql",
+      "bytes": 688,
+      "sha256": "b09393c650d5869d66473cacf5beb5b3b2b207bb75371c6e58d86f52dca15610"
+    },
+    {
+      "name": "refresh.sql",
+      "bytes": 511,
+      "sha256": "75bde53d0dbd14b89e59122fe58446e722b1138925dcc6f54e44b3aa24a6c2a4"
+    },
+    {
+      "name": "verify.sql",
+      "bytes": 238,
+      "sha256": "a2187158324f1b9eaa97e3d08e1bb3109da0f8cf07aa6cd625dbcb349c7c1416"
+    }
+  ],
+  "sidegres": {
+    "contract": 1,
+    "requires": {
+      "pgMajor": 16
+    },
+    "steps": [
+      {
+        "file": "structure.sql",
+        "mode": "replace"
+      },
+      {
+        "file": "data.sql",
+        "mode": "merge"
+      }
+    ],
+    "refresh": {
+      "file": "refresh.sql"
+    },
+    "stale": {
+      "query": "SELECT (SELECT value::date FROM demo.meta WHERE key = 'anchor_date') <> date_trunc('week', coalesce(nullif(current_setting('demo.target_date', true), '')::date, current_date))::date"
+    },
+    "verify": {
+      "file": "verify.sql"
+    },
+    "params": {
+      "demo.target_date": {
+        "type": "date",
+        "refresh": true,
+        "description": "Monday of the week the data is shifted to; default current week"
+      }
+    }
+  }
+}

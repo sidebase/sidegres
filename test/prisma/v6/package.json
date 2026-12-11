@@ -1,0 +1,22 @@
+{
+  "name": "sidegres-fixture-prisma-v6",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "setup": "node ../prepare.ts && prisma generate",
+    "scenario:engine": "node ../prepare.ts && prisma generate && node run.ts engine",
+    "scenario:adapter": "node ../prepare.ts && prisma generate && node run.ts adapter",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@prisma/adapter-pg": "6.19.3",
+    "@prisma/client": "6.19.3",
+    "pg": "8.23.1",
+    "prisma": "6.19.3"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.4",
+    "@types/pg": "8.23.1",
+    "typescript": "6.0.3"
+  }
+}

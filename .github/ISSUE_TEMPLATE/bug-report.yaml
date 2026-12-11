@@ -1,0 +1,51 @@
+name: 🐞 Bug report
+description: Create a bug report for sidegres
+labels: [bug, pending]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for taking the time to report a bug!
+
+        Before opening an issue, please search existing issues and check whether the bug
+        is already fixed in a newer version or on the `main` branch.
+  - type: textarea
+    id: bug-env
+    attributes:
+      label: Environment
+      description: OS, `node -v`, your package manager + version, `sidegres --version`, and the Prisma version if relevant
+      placeholder: |
+        OS: macOS 15.5
+        node: v24.13.0
+        pnpm: 12.26.0
+        sidegres: 0.1.0
+        prisma: 7.2.0
+    validations:
+      required: true
+  - type: textarea
+    id: bug-command
+    attributes:
+      label: Command and output
+      description: The exact command you ran and its full output. Start the server with `--log-level debug` for query-level logs.
+      render: shell-script
+    validations:
+      required: true
+  - type: textarea
+    id: bug-status
+    attributes:
+      label: '`sidegres status --json` output'
+      description: Paste the output of `sidegres status --json` while the server runs
+      render: shell-script
+  - type: textarea
+    id: bug-description
+    attributes:
+      label: Describe the bug
+      description: A clear and concise description of what the bug is — what you expected vs what happened. If you intend to submit a PR for this issue, tell us in the description. Thanks!
+      placeholder: Bug description
+    validations:
+      required: true
+  - type: textarea
+    id: additional
+    attributes:
+      label: Additional context
+      description: If applicable, add any other context about the problem here

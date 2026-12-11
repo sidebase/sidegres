@@ -1,0 +1,37 @@
+# Like sidebase/streamctl, but every update (actions and npm) lands in one weekly
+# PR. The 7-day cooldown matches minimumReleaseAge in pnpm-workspace.yaml.
+version: 2
+multi-ecosystem-groups:
+  dependencies:
+    schedule:
+      interval: weekly
+
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    patterns: ['*']
+    multi-ecosystem-group: dependencies
+
+  - package-ecosystem: npm
+    # The Prisma and Nuxt test projects keep their own lockfiles.
+    directories: [/, /test/prisma/nuxt, /test/prisma/v6, /test/prisma/v7, /test/prisma/v8]
+    patterns: ['*']
+    multi-ecosystem-group: dependencies
+    cooldown:
+      default-days: 7
+    # TS 7.0 has no JS compiler API yet (due in 7.1); typescript-eslint and the
+    # dts build need it. Drop once both support it.
+    ignore:
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
+      # Engine upgrades are done by hand with a lab run; tools pins one exact pglite.
+      - dependency-name: '@electric-sql/pglite'
+      - dependency-name: '@electric-sql/pglite-tools'
+      # Types follow the lowest supported node (engines: >=24).
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+      # Each Prisma test project covers one major version.
+      - dependency-name: prisma
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@prisma/*'
+        update-types: ['version-update:semver-major']

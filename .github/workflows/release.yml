@@ -1,0 +1,84 @@
+name: Release on NPM
+
+# Publishes @sidebase/sidegres to the public npm registry, tokenless.
+#
+# Same shape as sidebase/streamctl, sidebase/ssm-secrets and sidebase/nuxt-auth:
+# publishing a GitHub Release for a vX.Y.Z tag is the trigger, and the OIDC
+# token minted by `id-token: write` authenticates to npm. No NPM_TOKEN exists.
+# docs/release.md has the checklist.
+on:
+  release:
+    types: [published] # runs when a GitHub Release is published
+
+permissions:
+  contents: read
+  id-token: write # OIDC: npm trusted publishing + provenance
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish package from release tag
+    # Only tags produced by the release process, `vX.Y.Z` or a `-` prerelease.
+    if: startsWith(github.event.release.tag_name, 'v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Bind the tag to an env var instead of interpolating `${{ }}` into shell.
+    env:
+      TAG: ${{ github.event.release.tag_name }}
+    steps:
+      - name: Check out the tag referenced by this release
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.release.tag_name }}
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+          # Required for setup-node to write the registry into .npmrc.
+          registry-url: https://registry.npmjs.org
+
+      # `sidegres --version` reads package.json, so a tag that disagrees would
+      # publish a version nobody asked for.
+      - name: Verify tag matches package.json version
+        run: |
+          PKG_VERSION=$(node -p "require('./package.json').version")
+          if [ "v$PKG_VERSION" != "$TAG" ]; then
+            echo "::error::Tag ($TAG) does not match package.json version (v$PKG_VERSION)"
+            exit 1
+          fi
+          echo "Tag $TAG matches package.json."
+
+      - run: pnpm install --frozen-lockfile
+
+      # The test suite runs in PR CI (five shards, about 35 minutes in one job);
+      # here only the fast checks run against the tagged tree.
+      - run: pnpm lint
+      - run: pnpm typecheck
+
+      - name: Lint the package (publint)
+        run: pnpm exec publint
+      - name: Check type resolution (are-the-types-wrong)
+        run: pnpm exec attw --pack . --profile esm-only
+
+      # `npm publish`, not `pnpm publish`: the OIDC exchange for trusted
+      # publishing lives in the npm CLI. `prepack` builds dist/.
+      - name: Publish to npm with provenance
+        run: |
+          # Stable release (vX.Y.Z)
+          if echo "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+            npm publish --provenance --access public
+
+          # Pre-release (vX.Y.Z-*)
+          elif echo "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+-'; then
+            npm publish --provenance --access public --tag next
+
+          else
+            echo "Not a valid release tag ($TAG), skipping publish."
+          fi
