@@ -62,6 +62,10 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
 
+      # publint and attw read dist/, and `prepack` only builds at publish.
+      - name: Build
+        run: pnpm build
+
       - name: Lint the package (publint)
         run: pnpm exec publint
       - name: Check type resolution (are-the-types-wrong)
